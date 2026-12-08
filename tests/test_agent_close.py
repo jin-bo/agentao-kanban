@@ -165,3 +165,32 @@ def test_router_timeout_cancels_and_closes_hung_agent():
     assert closed.wait(timeout=5)
     assert agent.closed == 1
     assert agent.cancel_reason == "router-timeout"
+
+
+def test_multi_backend_duration_excludes_agent_close():
+    """``--executor multi-backend`` measures the agent call, not the
+    seconds ``close()`` may block on teardown (as ``--executor agentao``)."""
+    import time
+
+    from kanban.executors.multi_backend import MultiBackendExecutor
+
+    class _SlowChatSlowClose(_ClosingAgent):
+        def chat(self, *_a, **_kw) -> str:
+            time.sleep(0.05)
+            return super().chat()
+
+        def close(self) -> None:
+            time.sleep(0.5)
+            super().close()
+
+    agent = _SlowChatSlowClose(_WORKER_REPLY)
+    exec_ = MultiBackendExecutor(
+        config=load_default_config(),
+        agents_dir=REPO_AGENTS_DIR,
+        backends={"subagent": SubagentBackend(
+            agents_dir=REPO_AGENTS_DIR, agent_factory=lambda spec, wd: agent,
+        )},
+    )
+    result = exec_.run(AgentRole.WORKER, Card(title="t", goal="g"))
+    assert agent.closed == 1
+    assert 50 <= result.duration_ms < 500

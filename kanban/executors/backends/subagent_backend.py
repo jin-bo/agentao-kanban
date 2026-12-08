@@ -8,6 +8,7 @@ an `Agentao` agent, calls `.chat()`, and returns the raw text.
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Protocol
@@ -66,7 +67,9 @@ class SubagentBackend:
         try:
             raw = agent.chat(request.prompt, max_iterations=spec.max_turns)
         finally:
+            t_close = time.monotonic()
             _close_agent(agent)
+            teardown_ms = int((time.monotonic() - t_close) * 1000)
         metadata: dict[str, Any] = {
             "backend_target": target,
             "spec_version": spec.version,
@@ -76,4 +79,5 @@ class SubagentBackend:
             prompt_version=spec.version,
             spec_name=spec.name,
             metadata=metadata,
+            teardown_ms=teardown_ms,
         )
