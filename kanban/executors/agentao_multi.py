@@ -9,6 +9,7 @@ that definition's ``system_instructions``, ``model``, ``temperature``, and
 from __future__ import annotations
 
 import json
+import logging
 import re
 import time
 from dataclasses import dataclass, field
@@ -17,6 +18,8 @@ from typing import Any, Callable, Protocol
 
 from ..agents import AgentSpec, load_spec
 from ..models import AgentResult, AgentRole, Card, CardStatus, RevisionRequest, utc_now
+
+_log = logging.getLogger(__name__)
 
 
 _NEXT_STATUS: dict[AgentRole, CardStatus] = {
@@ -48,6 +51,25 @@ class _AgentLike(Protocol):
 AgentFactory = Callable[[AgentSpec, Path | None], _AgentLike]
 
 
+def _close_agent(agent: object) -> None:
+    """Release an agent built for a single run.
+
+    Since agentao 0.5, ``build_from_environment`` wires MCP connections,
+    the memory store, replay and background-task state into every
+    ``Agentao``; ``close()`` releases what the agent built. Kanban builds
+    one agent per card run, so skipping this leaks connections and threads
+    in a long-running daemon. Test fakes without ``close`` are tolerated,
+    and a failing ``close`` never masks the run's own result or error.
+    """
+    close = getattr(agent, "close", None)
+    if not callable(close):
+        return
+    try:
+        close()
+    except Exception:  # noqa: BLE001 — cleanup must not change the outcome
+        _log.debug("agent close() failed", exc_info=True)
+
+
 @dataclass
 class AgentaoMultiAgentExecutor:
     """Route each role to its own agentao sub-agent definition."""
@@ -77,9 +99,12 @@ class AgentaoMultiAgentExecutor:
 
         prompt = _build_prompt(role, card)
         t0 = time.monotonic()
+        agent = None
         try:
             agent = self.agent_factory(spec, self.working_directory)  # type: ignore[misc]
             raw = agent.chat(prompt, max_iterations=spec.max_turns)
+            # Measured before ``close()``, which may block on teardown.
+            elapsed_ms = int((time.monotonic() - t0) * 1000)
         except Exception as exc:  # noqa: BLE001 — boundary to external harness
             # Let the infrastructure error surface. WorkerDaemon catches it
             # and submits ok=False with FailureCategory.INFRASTRUCTURE, which
@@ -89,8 +114,10 @@ class AgentaoMultiAgentExecutor:
             raise RuntimeError(
                 f"agentao call failed ({role.value}): {exc}"
             ) from exc
+        finally:
+            if agent is not None:
+                _close_agent(agent)
 
-        elapsed_ms = int((time.monotonic() - t0) * 1000)
         parsed = _parse_response(raw)
         # Agent self-declared failure. Reviewer/verifier may attach a
         # structured ``revision_request`` to ask for worker rework; absent

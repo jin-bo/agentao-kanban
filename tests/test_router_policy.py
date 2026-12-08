@@ -49,7 +49,7 @@ class _FakeAgent:
     replies: list[str]
     calls: list[str] = field(default_factory=list)
 
-    def chat(self, prompt: str, max_iterations: int = 2) -> str:
+    def chat(self, prompt: str, max_iterations: int = 2, **_kw) -> str:
         self.calls.append(prompt)
         return self.replies.pop(0)
 
@@ -319,7 +319,7 @@ def test_policy_does_not_cache_timeout(monkeypatch) -> None:
         def __init__(self) -> None:
             self.first = True
 
-        def chat(self, prompt: str, max_iterations: int = 2) -> str:
+        def chat(self, prompt: str, max_iterations: int = 2, **_kw) -> str:
             calls.append(prompt)
             if self.first:
                 self.first = False

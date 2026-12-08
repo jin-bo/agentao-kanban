@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Callable, Protocol
 
 from ...agents import AgentSpec, load_spec_by_name
+from ..agentao_multi import _close_agent
 from .base import BackendRequest, BackendResponse
 
 
@@ -62,7 +63,10 @@ class SubagentBackend:
         target = request.profile.backend.target
         spec = self.spec_for(target)
         agent = self.agent_factory(spec, request.working_directory)  # type: ignore[misc]
-        raw = agent.chat(request.prompt, max_iterations=spec.max_turns)
+        try:
+            raw = agent.chat(request.prompt, max_iterations=spec.max_turns)
+        finally:
+            _close_agent(agent)
         metadata: dict[str, Any] = {
             "backend_target": target,
             "spec_version": spec.version,

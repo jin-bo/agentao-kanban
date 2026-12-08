@@ -23,6 +23,7 @@ from typing import Any, Callable
 from ..agent_profiles import ProfileSpec
 from ..agents import AgentSpec, parse_spec_file
 from ..models import AgentRole, Card, ContextRef
+from .agentao_multi import _close_agent
 
 
 # ---------- Input / output types -----------------------------------------
@@ -265,22 +266,39 @@ class RouterClient:
         return self._parse(raw, request)
 
     def _invoke_with_timeout(self, prompt: str) -> str:
+        from agentao.cancellation import CancellationToken
+
         agent = self.agent_factory(self.spec, self.working_directory)  # type: ignore[misc]
         result: dict[str, Any] = {}
+        replied = threading.Event()
+        token = CancellationToken()
 
         def _call() -> None:
             try:
-                result["raw"] = agent.chat(prompt, max_iterations=self.spec.max_turns)
+                result["raw"] = agent.chat(
+                    prompt,
+                    max_iterations=self.spec.max_turns,
+                    cancellation_token=token,
+                )
             except Exception as exc:  # noqa: BLE001
                 result["error"] = exc
+            finally:
+                # Signal the reply before closing: ``close()`` can block
+                # (background sub-agents, MCP disconnect) and must not
+                # count against the router timeout. Closed by the worker
+                # thread itself; on timeout the cancelled token makes
+                # ``chat()`` return promptly, so the agent is released.
+                replied.set()
+                _close_agent(agent)
 
         thread = threading.Thread(target=_call, daemon=True)
         thread.start()
-        thread.join(timeout=self.timeout_s)
-        if thread.is_alive():
-            # We can't hard-kill the thread, but we can abandon it; daemon
-            # threads die with the process. The failure is still observable
-            # from the host's perspective.
+        if not replied.wait(timeout=self.timeout_s):
+            # Cancel the turn: agentao stops an in-flight model request
+            # (and running tools) on cancel, so the worker thread unwinds
+            # and closes the agent instead of leaking it with its MCP
+            # connections. The caller does not wait for that.
+            token.cancel("router-timeout")
             raise TimeoutError(f"router agent did not reply within {self.timeout_s}s")
         if "error" in result:
             raise result["error"]  # re-raised into the outer except

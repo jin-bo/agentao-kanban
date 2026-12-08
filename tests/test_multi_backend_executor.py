@@ -103,7 +103,7 @@ def test_router_policy_selection_populates_event_fields() -> None:
     class _FakeRouterAgent:
         calls: list[str] = _fld(default_factory=list)
 
-        def chat(self, prompt: str, max_iterations: int = 2) -> str:
+        def chat(self, prompt: str, max_iterations: int = 2, **_kw) -> str:
             self.calls.append(prompt)
             return _json.dumps(
                 {"profile": "gemini-worker", "reason": "shell-heavy work"}
@@ -167,7 +167,7 @@ def test_router_prompt_version_not_inherited_when_pin_wins_on_later_run() -> Non
     class _FakeRouterAgent:
         calls: list[str] = _fld(default_factory=list)
 
-        def chat(self, prompt: str, max_iterations: int = 2) -> str:
+        def chat(self, prompt: str, max_iterations: int = 2, **_kw) -> str:
             self.calls.append(prompt)
             return _json.dumps({"profile": "gemini-worker", "reason": "r"})
 

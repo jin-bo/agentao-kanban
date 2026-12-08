@@ -6,6 +6,28 @@
 
 ## [Unreleased]
 
+### Changed
+- 依赖升级:`agentao>=0.4.2` → `agentao>=0.5.24,<0.6`。kanban 用到的 agentao
+  接口(`build_from_environment`、`Agentao.chat`、`agentao.acp_client` 的
+  `ACPManager` / `AcpClientError` / `AcpErrorCode` / inbox)在 0.5.x 无破坏性变更;
+  0.5.0 移除的旧回调 kwargs、`agentao.harness`、`agentao.session` 均未被使用。
+  697 个测试在 agentao 0.5.24 下全部通过(含 `-W error::DeprecationWarning`)。
+
+### Fixed
+- **每次运行构造的 agentao agent 现在会被 `close()`**。`AgentaoMultiAgentExecutor`、
+  `SubagentBackend` 与 `RouterClient` 每张卡片 / 每次路由都新建一个 `Agentao`,
+  此前从不关闭;0.5 的 `build_from_environment` 会为每个 agent 建立 MCP 连接、
+  memory、replay 等资源,长时间运行的 daemon 因此会泄漏连接与线程。现在 `chat()`
+  结束(成功或抛错)后统一经 `_close_agent` 释放。`close()` 自身失败只记 debug
+  日志,不改变运行结果;`--executor agentao` 的 `duration_ms` 只计 `chat()`,不含
+  `close()` 耗时。
+- **路由超时现在会取消 router agent 的调用**。此前超时后 `chat()` 被丢在后台线程里
+  继续跑,继续消耗 token,若请求卡死则 agent 永不关闭。现在 `RouterClient` 给
+  `chat()` 传入 `CancellationToken`,超时即 `cancel("router-timeout")`;agentao 会
+  中断进行中的模型请求,工作线程随即退出并关闭 agent。另外,router 一旦拿到回复
+  就判定成功,`close()` 的耗时不再计入路由超时,慢速关闭不会再把有效回复误判为
+  超时。
+
 ## [0.1.9] — 2026-05-12
 
 ### Added
