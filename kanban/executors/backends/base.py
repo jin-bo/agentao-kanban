@@ -32,6 +32,10 @@ class BackendResponse:
     prompt_version: str = ""
     spec_name: str = ""
     metadata: dict[str, Any] = field(default_factory=dict)
+    # Time spent releasing the backend's resources after the reply
+    # (``Agentao.close()``). The executor subtracts it so ``duration_ms``
+    # measures the agent call itself, matching ``--executor agentao``.
+    teardown_ms: int = 0
 
 
 class Backend(Protocol):

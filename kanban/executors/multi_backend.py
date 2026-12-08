@@ -87,7 +87,12 @@ class MultiBackendExecutor:
                 router_prompt_version=router_prompt_version,
             )
 
-        elapsed_ms = int((time.monotonic() - t0) * 1000)
+        # Exclude the successful attempt's teardown (agent ``close()``),
+        # which can block for seconds; a failed attempt before a fallback
+        # stays counted in full as part of this run's cost.
+        elapsed_ms = max(
+            0, int((time.monotonic() - t0) * 1000) - response.teardown_ms
+        )
         parsed = _legacy._parse_response(response.raw_text)
 
         synth_spec = _synth_spec(response, used_profile.name)

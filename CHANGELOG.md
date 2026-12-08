@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+### Fixed
+- **`--executor multi-backend` 的 `duration_ms` 不再包含 agent `close()` 耗时**。
+  `SubagentBackend` 在返回结果后关闭 agent,`close()` 可能为等待后台子 agent 或断开
+  MCP 阻塞数秒,此前这部分被计入 events.log 的 `duration_ms`,与只计 `chat()` 的
+  `--executor agentao` 口径不一致。现在 backend 在 `BackendResponse.teardown_ms`
+  报告关闭耗时,executor 从总时长中扣除。fallback 前失败的那次尝试仍完整计入,
+  因为它属于本次运行的实际开销。
+
 ## [0.1.10] — 2026-12-08
 
 ### Changed
