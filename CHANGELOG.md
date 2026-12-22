@@ -6,6 +6,17 @@
 
 ## [Unreleased]
 
+### Changed
+- 依赖升级:`agentao>=0.5.24,<0.6` → `agentao>=0.6.0,<0.7`。kanban 用到的接口
+  不变,但 agentao 的两处行为变更会影响使用:
+  - **ACP backend 需要先信任项目**(agentao 0.5.27 起)。未信任时
+    `.agentao/acp.json` 不会加载;检查文件后运行一次
+    `uvx --from 'agentao[cli]>=0.6.0' agentao trust allow .`。
+    项目级 `mcp.json`、插件与技能同理,且信任按目录记录,卡片的 worktree
+    不继承主仓库的信任。
+  - **长期记忆改存 `~/.agentao/memory/` 下的 Markdown 文件**(0.6.0)。旧
+    `memory.db` 不再被读取;要保留旧记忆,运行一次 `agentao memory import`。
+
 ### Fixed
 - **`--executor multi-backend` 的 `duration_ms` 不再包含 agent `close()` 耗时**。
   `SubagentBackend` 在返回结果后关闭 agent,`close()` 可能为等待后台子 agent 或断开
@@ -13,6 +24,12 @@
   `--executor agentao` 口径不一致。现在 backend 在 `BackendResponse.teardown_ms`
   报告关闭耗时,executor 从总时长中扣除。fallback 前失败的那次尝试仍完整计入,
   因为它属于本次运行的实际开销。
+- **项目未受信任时,ACP 卡片的失败原因不再误报为 “not defined in
+  .agentao/acp.json”**,而是说明未信任并给出授信命令。授信后重试即可生效,
+  不必重启 daemon。
+- **`docs/acp.sample.json` 的 `nonInteractivePolicy` 改为对象写法**
+  `{"mode": "accept_all"}`。agentao 已不接受原来的字符串写法;从旧样板复制的
+  `.agentao/acp.json` 需同样修改。
 
 ## [0.1.10] — 2026-12-08
 

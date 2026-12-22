@@ -12,6 +12,7 @@ event payload (Phase 6) are layered on later.
 
 from __future__ import annotations
 
+import shlex
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -26,6 +27,18 @@ def _default_manager_factory(project_root: Path | None) -> Any:
     from agentao.acp_client import ACPManager
 
     return ACPManager.from_project(project_root)
+
+
+def _acp_config_withheld(root: Path) -> bool:
+    """Whether agentao skipped ``.agentao/acp.json`` for lack of project trust.
+
+    Since agentao 0.5.27 an untrusted project's ACP servers are withheld and
+    the manager simply comes back empty, which looks like a missing entry.
+    """
+    from agentao.trust import decide
+
+    decision = decide(root)
+    return not decision.trusted and ".agentao/acp.json" in decision.resources
 
 
 @dataclass
@@ -59,6 +72,23 @@ class AcpBackend:
         manager = self.manager
 
         if manager.get_handle(target) is None:
+            root = self.project_root if self.project_root is not None else Path.cwd()
+            loaded = getattr(getattr(manager, "config", None), "servers", None)
+            # A manager that did load servers (trust revoked later) may have
+            # live processes and is kept; there the target is just unknown.
+            if not loaded and _acp_config_withheld(root):
+                # Nothing runs in an empty manager, so drop it: once the user
+                # trusts the project, the next call reloads the config
+                # without a daemon restart.
+                self._manager = None
+                raise AcpClientError(
+                    f"ACP server {target!r} is not available: agentao does not "
+                    f"trust this project, so .agentao/acp.json was not loaded. "
+                    f"Review that file, then run: "
+                    f"uvx --from 'agentao[cli]>=0.6.0' agentao trust allow {shlex.quote(str(root))}",
+                    code=AcpErrorCode.SERVER_NOT_FOUND,
+                    details={"server": target, "profile": request.profile.name},
+                )
             raise AcpClientError(
                 f"ACP server {target!r} is not defined in .agentao/acp.json",
                 code=AcpErrorCode.SERVER_NOT_FOUND,

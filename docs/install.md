@@ -17,7 +17,7 @@ cd agentao-kanban
 uv sync
 ```
 
-> `agentao` 已发布到 PyPI(≥ 0.4.2),`uv sync` 默认直接从 PyPI 拉,
+> `agentao` 已发布到 PyPI(≥ 0.6.0),`uv sync` 默认直接从 PyPI 拉,
 > 不需要同级 `../agentao` 源码。只有同时在改 agentao 的开发者才需要在
 > 当前虚拟环境里手动覆盖为本地 editable:
 >
@@ -51,7 +51,7 @@ uv run kanban daemon --detach                   # 后台,日志写 <board>/daemo
 用 `--executor agentao` 调四个本地 sub-agent(planner / worker / reviewer /
 verifier)。额外要求:
 
-1. `agentao` 包可用。`uv sync` 已经从 PyPI 装好(≥ 0.4.2);只有同时在改
+1. `agentao` 包可用。`uv sync` 已经从 PyPI 装好(≥ 0.6.0);只有同时在改
    agentao 源码的开发者才需要按先决条件里的说明再执行一次
    `uv pip install --editable ../agentao` 覆盖当前 `.venv`。
 2. sub-agent 定义:默认从 `kanban/defaults/*.md` 读,仓库已打包。若要本地
@@ -88,7 +88,19 @@ profile,或让 router 选中,才会真正调 ACP 后端。此时额外要求:
    默认样板里的 `gemini-worker` / `gemini-reviewer` 都是 `npx
    @google/gemini-cli@latest --acp`。
 
-2. 准备外部 CLI 与凭据:
+2. 信任该项目。agentao 只为受信任的项目加载 `.agentao/acp.json`(它会
+   启动外部命令),先检查文件内容,再在运行目录执行一次:
+
+   ```bash
+   uvx --from 'agentao[cli]>=0.6.0' agentao trust allow .
+   ```
+
+   (`agentao trust` 需要 `[cli]` extra,kanban 自身的依赖不含它。)
+
+   未信任时,路由到 ACP profile 的卡会直接 BLOCKED,原因里带有上述命令;
+   信任后 `kanban unblock` 即可,无需重启 daemon。
+
+3. 准备外部 CLI 与凭据:
 
    - Node.js + `npx` 可用(让 `npx @google/gemini-cli@latest` 可跑)。
    - 导出 `GEMINI_API_KEY`(`acp.json` 里的 `env` 用 `$GEMINI_API_KEY`
@@ -99,7 +111,7 @@ profile,或让 router 选中,才会真正调 ACP 后端。此时额外要求:
    npx @google/gemini-cli@latest --version   # 自检
    ```
 
-3. (可选)调整 profile 路由。默认配置 `kanban/defaults/agent_profiles.yaml`
+4. (可选)调整 profile 路由。默认配置 `kanban/defaults/agent_profiles.yaml`
    已经声明了 `gemini-worker` / `gemini-reviewer` profile 但**不**作为默认;
    要按项目改,复制一份本地覆盖:
 
@@ -108,7 +120,7 @@ profile,或让 router 选中,才会真正调 ACP 后端。此时额外要求:
    cp docs/agent_profiles.sample.yaml .kanban/agent_profiles.yaml
    ```
 
-4. 跑:
+5. 跑:
 
    ```bash
    uv run kanban --executor multi-backend daemon

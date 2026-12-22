@@ -18,7 +18,7 @@
         "role": "worker",
         "provider": "gemini-cli"
       },
-      "nonInteractivePolicy": "accept_all"
+      "nonInteractivePolicy": {"mode": "accept_all"}
     },
     "gemini-reviewer": {
       "command": "npx",
@@ -38,7 +38,7 @@
         "role": "reviewer",
         "provider": "gemini-cli"
       },
-      "nonInteractivePolicy": "accept_all"
+      "nonInteractivePolicy": {"mode": "accept_all"}
     }
   }
 }

@@ -126,6 +126,60 @@ def test_acp_backend_raises_server_not_found_for_unknown_target() -> None:
     assert exc.value.details["server"] == "gemini-worker"
 
 
+def test_acp_backend_untrusted_project_says_so_and_recovers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Uses the real ACPManager: the trust gate lives in agentao's loader."""
+    from agentao.trust import TrustRecord
+
+    home = tmp_path / "home"
+    project = tmp_path / "proj"
+    (project / ".agentao").mkdir(parents=True)
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    (project / ".agentao" / "acp.json").write_text(
+        '{"servers": {"gemini-worker": {"command": "true", "args": [], "env": {}, "cwd": "."}}}',
+        encoding="utf-8",
+    )
+    backend = AcpBackend(project_root=project)
+    request = BackendRequest(
+        role=AgentRole.WORKER,
+        card=Card(title="t", goal="g"),
+        prompt="hi",
+        profile=load_default_config().get_profile("gemini-worker"),
+    )
+    with pytest.raises(AcpClientError, match="agentao trust allow") as exc:
+        backend.invoke(request)
+    assert exc.value.code == AcpErrorCode.SERVER_NOT_FOUND
+
+    # Trusting the project takes effect on the same backend instance.
+    TrustRecord().allow(project)
+    loaded = backend.manager
+    assert loaded.get_handle("gemini-worker") is not None
+
+    # Revoking later must not drop a manager that may own live processes.
+    TrustRecord().revoke(project)
+    request.profile = load_default_config().get_profile("gemini-reviewer")
+    with pytest.raises(AcpClientError, match="is not defined"):
+        backend.invoke(request)
+    assert backend.manager is loaded
+
+
+def test_acp_sample_config_is_accepted_by_agentao(tmp_path: Path) -> None:
+    """docs/install.md tells users to copy this file verbatim."""
+    from agentao.acp_client import ACPManager
+    from agentao.trust import decide
+
+    (tmp_path / ".agentao").mkdir()
+    sample = REPO_AGENTS_DIR.parent.parent / "docs" / "acp.sample.json"
+    (tmp_path / ".agentao" / "acp.json").write_bytes(sample.read_bytes())
+    manager = ACPManager.from_project(
+        tmp_path, project_trust=decide(tmp_path, mode="trusted")
+    )
+    assert set(manager.config.servers) == {"gemini-worker", "gemini-reviewer"}
+
+
 def test_acp_backend_drops_stale_inbox_messages_before_turn() -> None:
     mgr = _FakeManager(
         handles={"gemini-worker": _FakeHandle("gemini-worker")},

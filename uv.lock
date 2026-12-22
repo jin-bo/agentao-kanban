@@ -4,7 +4,7 @@ requires-python = ">=3.12"
 
 [[package]]
 name = "agentao"
-version = "0.5.24"
+version = "0.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anthropic" },
@@ -19,9 +19,9 @@ dependencies = [
     { name = "tree-sitter", marker = "sys_platform == 'win32'" },
     { name = "tree-sitter-powershell", marker = "sys_platform == 'win32'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/db/2f/838c7965a158eb1a780c04ddf4b3bdec1fe0513721f321b5c977f8248a4b/agentao-0.5.24.tar.gz", hash = "sha256:9d8f19b3ef264ab9e34379d58e23602c6c507bb8ef05632dc2e638c8310cb575", size = 1710661, upload-time = "2026-12-03T11:09:02.269Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b1/ee/ea0eebea966fb666cf93da2000e1eccce27ca8b6f4a4b71e27213fd7e084/agentao-0.6.0.tar.gz", hash = "sha256:23c2a7d530080e237a17c4bf9a30238f50ae346eb570ebd1c87d225c43663bc7", size = 1836704, upload-time = "2026-12-22T13:16:00.956Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/94/c5/be7ab485fdfef712c96fcaa635c596de3b5d9a3cba043c7ac2bf1272428f/agentao-0.5.24-py3-none-any.whl", hash = "sha256:d5723ca9ea24391b1efdd9861704d0223b8bb62697fae02fe60422664b991708", size = 1539258, upload-time = "2026-12-03T11:09:00.531Z" },
+    { url = "https://files.pythonhosted.org/packages/af/f4/f7851f82552752cbcdbc5cc6c61f345ed744a9c69ac8d7ada04f9a745151/agentao-0.6.0-py3-none-any.whl", hash = "sha256:2254e95d6863efaeffc10261c3520d4dd0124f4b26c1042c361b3448f1d7222d", size = 1621227, upload-time = "2026-12-22T13:15:59.126Z" },
 ]
 
 [[package]]
@@ -45,7 +45,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "agentao", specifier = ">=0.5.24,<0.6" },
+    { name = "agentao", specifier = ">=0.6.0,<0.7" },
     { name = "argcomplete", specifier = ">=3.5" },
     { name = "fastapi", specifier = ">=0.110" },
     { name = "mcp", specifier = ">=1.0" },

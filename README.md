@@ -265,7 +265,8 @@ uv run kanban daemon --role worker --worker-id worker-1
   `acp` backend。本地覆盖放 `<cwd>/.kanban/agent_profiles.yaml`。
 - ACP backend 通过 `.agentao/acp.json` 声明外部 CLI(样板见
   [`docs/acp.sample.json`](docs/acp.sample.json));API key 走环境变量,
-  配置文件只放命令与占位符。
+  配置文件只放命令与占位符。需先信任项目,否则 agentao 不加载
+  该文件(命令见 `docs/install.md` 路径 C)。
 - Router agent (`kanban-router`) 可按卡动态在候选 profile 间挑选,不会
   覆盖卡 pin 或 planner 推荐;`KANBAN_ROUTER=off` 全局关闭。
 
