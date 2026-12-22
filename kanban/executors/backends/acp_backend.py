@@ -147,6 +147,12 @@ def _collect_response_text(
             continue
         if msg.kind != MessageKind.RESPONSE:
             continue
+        # agentao files every ``session/update`` under RESPONSE: thoughts,
+        # tool calls and status updates too, each as display text. Only
+        # message chunks are the reply; anything else could split its JSON
+        # fence. An empty kind means the message was not a session update.
+        if msg.update_kind not in ("", "agent_message_chunk"):
+            continue
         # If we know the session_id of this turn, only accept chunks
         # tagged with it. Messages without a session_id fall through
         # (older servers, pre-session notifications).

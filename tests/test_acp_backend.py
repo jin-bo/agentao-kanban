@@ -110,6 +110,49 @@ def test_acp_backend_filters_inbox_by_server_and_kind() -> None:
     assert response.raw_text == "hello world-text"
 
 
+def test_acp_backend_keeps_only_agent_message_chunks() -> None:
+    """Status, thought and tool updates also arrive as RESPONSE messages.
+
+    One landing inside the JSON fence used to break parsing, and the
+    plain-text fallback then reported a failed card as ok.
+    """
+    from kanban.executors.agentao_multi import _parse_response
+
+    def chunk(text: str, update_kind: str) -> InboxMessage:
+        return InboxMessage(
+            server="gemini-worker",
+            session_id="sess-1",
+            kind=MessageKind.RESPONSE,
+            text=text,
+            update_kind=update_kind,
+        )
+
+    mgr = _FakeManager(
+        handles={"gemini-worker": _FakeHandle("gemini-worker")},
+        scripted_messages=[
+            chunk("(available_commands_update)", "available_commands_update"),
+            chunk('```json\n{"ok": true}\n```', "agent_thought_chunk"),
+            chunk("read_file [completed]", "tool_call"),
+            chunk('```json\n{"ok": false, ', "agent_message_chunk"),
+            chunk("(usage_update)", "usage_update"),
+            chunk('"summary": "s", "output": "o"}\n```', "agent_message_chunk"),
+            chunk("(usage_update)", "usage_update"),
+        ],
+    )
+    response = AcpBackend(manager_factory=lambda root: mgr).invoke(
+        BackendRequest(
+            role=AgentRole.WORKER,
+            card=Card(title="t", goal="g"),
+            prompt="hi",
+            profile=load_default_config().get_profile("gemini-worker"),
+        )
+    )
+    assert response.raw_text == (
+        '```json\n{"ok": false, "summary": "s", "output": "o"}\n```'
+    )
+    assert _parse_response(response.raw_text)["ok"] is False
+
+
 def test_acp_backend_raises_server_not_found_for_unknown_target() -> None:
     mgr = _FakeManager(handles={})  # no servers defined
     backend = AcpBackend(manager_factory=lambda root: mgr)
