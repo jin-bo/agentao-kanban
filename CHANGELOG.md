@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+### Fixed
+- **ACP 回复不再混入状态、思考与工具调用文字**。agentao 把所有
+  `session/update` 都归为 RESPONSE,`AcpBackend` 此前照单全收,回复里会出现
+  `(usage_update)` 之类的文字;若恰好插在结尾 JSON 中间,解析失败后会退回纯文本
+  并当作成功,失败的卡片可能被误判为通过。现在只收集 `agent_message_chunk`。
+
 ## [0.1.11] — 2026-12-22
 
 ### Changed
