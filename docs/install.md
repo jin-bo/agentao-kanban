@@ -64,7 +64,17 @@ verifier)。额外要求:
 
    `.agentao/` 已 `.gitignore`,不会被提交。
 
-3. 跑:
+3. LLM 凭据(`OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL` 等)放在
+   shell 环境变量或 `~/.env`。项目自己的 `.env` 只有在项目受信任后才会读取
+   (授信命令见路径 C 第 2 步);在 git 仓库里默认启用 worktree 隔离,此时
+   worker / reviewer / verifier 即使在受信任的项目里也读不到主目录的 `.env`,
+   请用前两种方式,或加 `--no-worktree` 关闭隔离。
+
+   看板放在 git 仓库的子目录时,只有 `.kanban/` 不足以让 agentao 把子目录当作
+   项目根:它会改读外层仓库的 `.env`,`trust allow .` 信任的也是外层仓库。要用
+   子目录的 `.env`,先在那里 `mkdir -p .agentao/agents`,再授信。
+
+4. 跑:
 
    ```bash
    uv run kanban --executor agentao run
@@ -104,7 +114,8 @@ profile,或让 router 选中,才会真正调 ACP 后端。此时额外要求:
 
    - Node.js + `npx` 可用(让 `npx @google/gemini-cli@latest` 可跑)。
    - 导出 `GEMINI_API_KEY`(`acp.json` 里的 `env` 用 `$GEMINI_API_KEY`
-     占位符,进程启动时展开)。
+     占位符,进程启动时展开)。须在启动 kanban 的 shell 中导出,项目 `.env`
+     的值不会用于展开。
 
    ```bash
    export GEMINI_API_KEY=...

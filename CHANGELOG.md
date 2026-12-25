@@ -12,6 +12,29 @@
   `(usage_update)` 之类的文字;若恰好插在结尾 JSON 中间,解析失败后会退回纯文本
   并当作成功,失败的卡片可能被误判为通过。现在只收集 `agent_message_chunk`。
 
+### Security
+- **未信任项目的 `.env` 不再生效**(#3)。kanban 此前自行把 `<项目>/.env` 载入
+  `os.environ`,绕过了 agentao 的信任检查:未信任的项目可以改写
+  `OPENAI_BASE_URL`,把 prompt 与 `~/.env` 里的 API key 发往它指定的地址;同一
+  进程内,先运行的项目的值还会影响后一个项目。现在 `.env` 完全交给 agentao
+  处理,优先级仍是 shell > 项目 > `~/.env`。升级时注意:
+  - 依赖项目 `.env` 的,需先检查文件,再运行一次
+    `uvx --from 'agentao[cli]>=0.6.0' agentao trust allow .`;否则把配置放到
+    shell 环境变量或 `~/.env`。
+  - 项目 `.env` 的值不再出现在 kanban 进程的 `os.environ` 中。worktree
+    隔离(在 git 仓库里默认启用)下,worker / reviewer / verifier 在卡片的
+    worktree 里运行,**即使项目已受信任**也读不到主目录的 `.env`(此前可能因
+    planner 先运行而碰巧可用),这类配置请放到 shell 或 `~/.env`,或用
+    `--no-worktree` 关闭隔离。
+  - `.agentao/acp.json` 里的 `$GEMINI_API_KEY` 等占位符只从进程环境展开,即使
+    项目已受信任也不再取到项目 `.env` 的值。请在启动 kanban 的 shell 中导出;
+    `~/.env` 只在同一进程先运行过 sub-agent 后才对它可用,不要依赖。
+  - 项目 `.env` 从 agentao 认定的项目根读取:最近的含 `.git` 或含配置的
+    `.agentao/` 的目录,`.kanban/` 不算。看板放在 git 仓库的子目录、且该子目录
+    只有 `.kanban/` 时,子目录的 `.env` 不会被读取,`trust allow .` 信任的也是
+    外层仓库。请先在子目录 `mkdir -p .agentao/agents` 再授信,或改用 shell /
+    `~/.env`。
+
 ## [0.1.11] — 2026-12-22
 
 ### Changed

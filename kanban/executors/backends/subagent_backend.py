@@ -47,7 +47,7 @@ class SubagentBackend:
 
     def __post_init__(self) -> None:
         if self.agent_factory is None:
-            from ..agentao_multi import _default_agent_factory  # reuse dotenv/Agentao wiring
+            from ..agentao_multi import _default_agent_factory  # reuse Agentao wiring
             self.agent_factory = _default_agent_factory
 
     def spec_for(self, target: str) -> AgentSpec:
