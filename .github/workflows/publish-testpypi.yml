@@ -105,3 +105,6 @@ jobs:
           done
           /tmp/smoke/bin/kanban --help
           /tmp/smoke/bin/kanban --board /tmp/smoke-board list
+          # `kanban --help` does not import these; -I keeps the checkout off sys.path.
+          /tmp/smoke/bin/python -I -c "import kanban.web, kanban.mcp"
+          /tmp/smoke/bin/kanban-mcp --help

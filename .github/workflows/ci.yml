@@ -40,6 +40,9 @@ jobs:
           /tmp/smoke-venv/bin/pip install dist/*.whl
           /tmp/smoke-venv/bin/kanban --help
           /tmp/smoke-venv/bin/kanban --board /tmp/smoke-board list
+          # `kanban --help` does not import these; -I keeps the checkout off sys.path.
+          /tmp/smoke-venv/bin/python -I -c "import kanban.web, kanban.mcp"
+          /tmp/smoke-venv/bin/kanban-mcp --help
 
       - name: Upload build artifacts
         if: success()
