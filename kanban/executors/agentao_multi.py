@@ -475,16 +475,9 @@ def _default_agent_factory(spec: AgentSpec, working_directory: Path | None) -> _
             "construct AgentaoMultiAgentExecutor with a project root."
         )
 
-    # build_from_environment runs project ``.env`` discovery and
-    # ``discover_llm_kwargs`` in a single shot, so we can't slot a
-    # home-``.env`` load between them. Pre-load both files here in the
-    # desired precedence (shell > project > home): project goes first
-    # with ``override=False`` so shell exports still win, then home goes
-    # second with ``override=False`` so it can only fill keys neither
-    # shell nor project set. The factory's later project-``.env`` load
-    # is a no-op once the values are already in ``os.environ``.
-    _load_project_dotenv(working_directory)
-    _load_home_dotenv()
+    # Do not load ``.env`` files here: agentao reads the project's only when
+    # the user trusts the project, and keeps its values out of ``os.environ``
+    # so they cannot reach agents built later for other projects.
     overrides: dict[str, Any] = {}
     if spec.model:
         overrides["model"] = spec.model
@@ -493,23 +486,3 @@ def _default_agent_factory(spec: AgentSpec, working_directory: Path | None) -> _
     if spec.system_instructions:
         overrides["project_instructions"] = spec.system_instructions
     return build_from_environment(working_directory, **overrides)
-
-
-def _load_project_dotenv(working_directory: Path) -> None:
-    try:
-        from dotenv import load_dotenv
-    except ImportError:
-        return
-    project_env = working_directory / ".env"
-    if project_env.is_file():
-        load_dotenv(project_env, override=False)
-
-
-def _load_home_dotenv() -> None:
-    try:
-        from dotenv import load_dotenv
-    except ImportError:
-        return
-    home_env = Path.home() / ".env"
-    if home_env.is_file():
-        load_dotenv(home_env, override=False)
