@@ -48,7 +48,7 @@ requires-dist = [
     { name = "agentao", specifier = ">=0.6.0,<0.7" },
     { name = "argcomplete", specifier = ">=3.5" },
     { name = "fastapi", specifier = ">=0.110" },
-    { name = "mcp", specifier = ">=1.0" },
+    { name = "mcp", specifier = ">=1.0,<2" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.29" },
 ]

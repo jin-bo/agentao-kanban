@@ -11,6 +11,9 @@
   `session/update` 都归为 RESPONSE,`AcpBackend` 此前照单全收,回复里会出现
   `(usage_update)` 之类的文字;若恰好插在结尾 JSON 中间,解析失败后会退回纯文本
   并当作成功,失败的卡片可能被误判为通过。现在只收集 `agent_message_chunk`。
+- **全新安装后 `kanban web` 与 `kanban-mcp` 不再启动即崩溃**。依赖此前写作
+  `mcp>=1.0`,新装会得到移除了 `FastMCP` 的 mcp 2.x,导入时即报错。现在限定为
+  `mcp>=1.0,<2`。
 
 ### Security
 - **未信任项目的 `.env` 不再生效**(#3)。kanban 此前自行把 `<项目>/.env` 载入
