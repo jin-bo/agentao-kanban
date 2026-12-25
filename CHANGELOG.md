@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.1.12] — 2026-12-24
+
 ### Fixed
 - **ACP 回复不再混入状态、思考与工具调用文字**。agentao 把所有
   `session/update` 都归为 RESPONSE,`AcpBackend` 此前照单全收,回复里会出现
@@ -427,7 +429,8 @@
   (planner / worker / reviewer / verifier)、本地 dispatcher daemon、基于
   `MockAgentaoExecutor` 的离线状态机。
 
-[Unreleased]: https://github.com/jin-bo/agentao-kanban/compare/v0.1.11...HEAD
+[Unreleased]: https://github.com/jin-bo/agentao-kanban/compare/v0.1.12...HEAD
+[0.1.12]: https://github.com/jin-bo/agentao-kanban/compare/v0.1.11...v0.1.12
 [0.1.11]: https://github.com/jin-bo/agentao-kanban/compare/v0.1.10...v0.1.11
 [0.1.10]: https://github.com/jin-bo/agentao-kanban/compare/v0.1.9...v0.1.10
 [0.1.9]: https://github.com/jin-bo/agentao-kanban/compare/v0.1.8...v0.1.9
